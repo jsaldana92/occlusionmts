@@ -1,0 +1,23 @@
+Number of stimuli to be used, LOW (4) or HIGH (100): 
+HIGH
+
+Continuous training (should the game close after criterion is reached), TRUE or FALSE?
+FALSE
+
+Session
+1
+
+Block
+1
+
+Passed (YES = monkey has reached criterion; NO = monkey needs more testing)
+NO
+
+Task Name:
+Occlusion 3 Test
+
+Overflow sessions (can more sessions be ran AFTER the subject reaches the passing criterion), TRUE or FALSE?
+FALSE
+
+Delay time (s):
+5.68

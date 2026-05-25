@@ -1,0 +1,26 @@
+Number of stimuli to be used, 1, 2, or 3: 
+1
+
+Continuous training (should the game close after criterion is reached), TRUE or FALSE?
+FALSE 
+
+Session
+1
+
+Blocks level 1
+1
+
+Blocks level 2
+1
+
+Blocks level 3
+1
+
+Passed (YES = monkey has reached criterion; NO = monkey needs more testing)
+NO
+
+Task name:
+Occlusion Symbol Training
+
+Overflow sessions (can more sessions be ran AFTER the subject reaches the passing criterion), TRUE or FALSE?
+FALSE
