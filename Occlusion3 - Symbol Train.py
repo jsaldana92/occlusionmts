@@ -14,7 +14,7 @@ from datetime import datetime
 pygame.init()
 #pygame.joystick.quit()  # disables joystick for when running on a keyboard only
 
-PARAMETER_FILE = "occlusion3-symbol-train.txt"
+PARAMETER_FILE = "occlusion3-symbol-train-parameters.txt"
 
 
 def parameter_file_text(values):
@@ -26,16 +26,24 @@ def parameter_file_text(values):
         f"{values['stimuli_number']}\n\n"
         "Continuous training (should the game close after criterion is reached), TRUE or FALSE?\n"
         f"{continuous_training_text}\n\n"
-        "Session\n"
-        f"{values['session']}\n\n"
+        "Session level 1\n"
+        f"{values['session_level_1']}\n\n"
+        "Session level 2\n"
+        f"{values['session_level_2']}\n\n"
+        "Session level 3\n"
+        f"{values['session_level_3']}\n\n"
         "Blocks level 1\n"
         f"{values['blocks_level_1']}\n\n"
         "Blocks level 2\n"
         f"{values['blocks_level_2']}\n\n"
         "Blocks level 3\n"
         f"{values['blocks_level_3']}\n\n"
-        "Passed (YES = monkey has reached criterion; NO = monkey needs more testing)\n"
-        f"{values['passed']}\n\n"
+        "Passed level 1 (YES = monkey has reached criterion; NO = monkey needs more testing)\n"
+        f"{values['passed_level_1']}\n\n"
+        "Passed level 2 (YES = monkey has reached criterion; NO = monkey needs more testing)\n"
+        f"{values['passed_level_2']}\n\n"
+        "Passed level 3 (YES = monkey has reached criterion; NO = monkey needs more testing)\n"
+        f"{values['passed_level_3']}\n\n"
         "Task Name:\n"
         f"{values['task_name']}\n\n"
         "Overflow sessions (can more sessions be ran AFTER the subject reaches the passing criterion), TRUE or FALSE?\n"
@@ -76,9 +84,19 @@ def read_parameter_file():
         raise ValueError(f"{PARAMETER_FILE} continuous training must be TRUE or FALSE.")
 
     try:
-        session = int(get_value_after("Session"))
+        session_level_1 = int(get_value_after("Session level 1"))
     except ValueError:
-        raise ValueError(f"{PARAMETER_FILE} Session must contain only a whole number.")
+        raise ValueError(f"{PARAMETER_FILE} Session level 1 must contain only a whole number.")
+
+    try:
+        session_level_2 = int(get_value_after("Session level 2"))
+    except ValueError:
+        raise ValueError(f"{PARAMETER_FILE} Session level 2 must contain only a whole number.")
+
+    try:
+        session_level_3 = int(get_value_after("Session level 3"))
+    except ValueError:
+        raise ValueError(f"{PARAMETER_FILE} Session level 3 must contain only a whole number.")
 
     try:
         blocks_level_1 = int(get_value_after("Blocks level 1"))
@@ -95,9 +113,17 @@ def read_parameter_file():
     except ValueError:
         raise ValueError(f"{PARAMETER_FILE} Blocks level 3 must contain only a whole number.")
 
-    passed = get_value_after("Passed").upper()
-    if passed not in ("YES", "NO"):
-        raise ValueError(f"{PARAMETER_FILE} Passed must be YES or NO.")
+    passed_level_1 = get_value_after("Passed level 1").upper()
+    if passed_level_1 not in ("YES", "NO"):
+        raise ValueError(f"{PARAMETER_FILE} Passed level 1 must be YES or NO.")
+
+    passed_level_2 = get_value_after("Passed level 2").upper()
+    if passed_level_2 not in ("YES", "NO"):
+        raise ValueError(f"{PARAMETER_FILE} Passed level 2 must be YES or NO.")
+
+    passed_level_3 = get_value_after("Passed level 3").upper()
+    if passed_level_3 not in ("YES", "NO"):
+        raise ValueError(f"{PARAMETER_FILE} Passed level 3 must be YES or NO.")
 
     task_name = get_value_after("Task Name")
     if not task_name:
@@ -110,11 +136,15 @@ def read_parameter_file():
     return {
         "stimuli_number": stimuli_number,
         "continuous_training": continuous_training_text == "TRUE",
-        "session": session,
+        "session_level_1": session_level_1,
+        "session_level_2": session_level_2,
+        "session_level_3": session_level_3,
         "blocks_level_1": blocks_level_1,
         "blocks_level_2": blocks_level_2,
         "blocks_level_3": blocks_level_3,
-        "passed": passed,
+        "passed_level_1": passed_level_1,
+        "passed_level_2": passed_level_2,
+        "passed_level_3": passed_level_3,
         "task_name": task_name,
         "overflow_sessions": overflow_sessions_text == "TRUE",
     }
@@ -167,14 +197,28 @@ def show_already_passed_popup(monkey_name, overflow_sessions):
 parameter_values = read_parameter_file()
 
 stimuli_number = parameter_values["stimuli_number"]
-session_number = parameter_values["session"]
 
+ACTIVE_SESSION_KEY_BY_STIMULI = {
+    1: "session_level_1",
+    2: "session_level_2",
+    3: "session_level_3",
+}
 ACTIVE_BLOCK_KEY_BY_STIMULI = {
     1: "blocks_level_1",
     2: "blocks_level_2",
     3: "blocks_level_3",
 }
+ACTIVE_PASSED_KEY_BY_STIMULI = {
+    1: "passed_level_1",
+    2: "passed_level_2",
+    3: "passed_level_3",
+}
+
+active_session_key = ACTIVE_SESSION_KEY_BY_STIMULI[stimuli_number]
 active_block_key = ACTIVE_BLOCK_KEY_BY_STIMULI[stimuli_number]
+active_passed_key = ACTIVE_PASSED_KEY_BY_STIMULI[stimuli_number]
+
+session_number = parameter_values[active_session_key]
 starting_block_number = parameter_values[active_block_key]
 
 session_should_increment_on_exit = False
@@ -200,7 +244,7 @@ PASSING_ACCURACY = PASSING_ACCURACY_BY_STIMULI[stimuli_number]
 continue_after_criterion = parameter_values["continuous_training"]
 overflow_sessions = parameter_values["overflow_sessions"]
 
-criterion_met = parameter_values["passed"] == "YES"
+criterion_met = parameter_values[active_passed_key] == "YES"
 criterion_blocks = None
 criterion_accuracies = None
 criterion_popup_shown = False
@@ -397,7 +441,7 @@ def quit_game():
         show_criterion_popup()
 
     if session_should_increment_on_exit and not session_already_incremented:
-        update_parameter_file(session=session_number + 1)
+        update_parameter_file(**{active_session_key: session_number + 1})
         session_already_incremented = True
 
     pygame.quit()
@@ -586,10 +630,10 @@ while True:
             if stimuli_number < 3:
                 update_parameter_file(
                     stimuli_number=stimuli_number + 1,
-                    passed="NO"
+                    **{active_passed_key: "YES"}
                 )
             else:
-                update_parameter_file(passed="YES")
+                update_parameter_file(**{active_passed_key: "YES"})
 
             show_criterion_popup()
             quit_game()
